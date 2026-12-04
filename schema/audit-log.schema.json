@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.local/schema/audit-log.schema.json",
+  "title": "Audit Log Entry v1.0",
+  "description": "One immutable audit-chain entry per JSONL line. The contract is materialized exactly from 实施文档 §3.1.1 and frozen by D-017.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "seq",
+    "prev_hash",
+    "entry_hash",
+    "ts",
+    "trace_id",
+    "session_id",
+    "tenant",
+    "user_hash",
+    "vkey_id",
+    "vkey_mask",
+    "model",
+    "req_bytes",
+    "prompt_hash",
+    "prompt_preview",
+    "tokens_in",
+    "tokens_out",
+    "latency_ms",
+    "proxy_overhead_ms",
+    "status",
+    "policy_flags",
+    "action",
+    "upstream",
+    "err_code"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "type": "integer"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "prev_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "entry_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "SM3(seq|prev_hash|payload); payload is the compact canonical JSON of all non-chain fields."
+    },
+    "ts": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "trace_id": {
+      "type": "string"
+    },
+    "session_id": {
+      "type": "string"
+    },
+    "tenant": {
+      "type": "string"
+    },
+    "user_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$",
+      "description": "SM3(user_id|salt)[:16]."
+    },
+    "vkey_id": {
+      "type": "string"
+    },
+    "vkey_mask": {
+      "type": "string"
+    },
+    "model": {
+      "type": "string"
+    },
+    "req_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "prompt_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "prompt_preview": {
+      "type": "string",
+      "maxLength": 80,
+      "description": "Redacted preview only; it must never be the complete prompt."
+    },
+    "tokens_in": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "tokens_out": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "latency_ms": {
+      "type": "number",
+      "minimum": 0
+    },
+    "proxy_overhead_ms": {
+      "type": "number",
+      "minimum": 0
+    },
+    "status": {
+      "type": "integer",
+      "minimum": 100,
+      "maximum": 599
+    },
+    "policy_flags": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "action": {
+      "type": "string",
+      "enum": ["allow", "block", "mask", "review"]
+    },
+    "upstream": {
+      "type": "string"
+    },
+    "err_code": {
+      "type": "string"
+    }
+  }
+}

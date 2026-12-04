@@ -1,0 +1,43 @@
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version
+        required: true
+        default: mvp-plus-local
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Test and vet
+        run: bash deploy/wsl2-test.sh
+      - name: Mock smoke
+        run: bash deploy/wsl2-demo.sh
+      - name: Build offline runtime bundle
+        env:
+          VERSION: ${{ github.event.inputs.version || github.ref_name }}
+          RUN_ID: ${{ github.run_id }}
+        run: bash deploy/package-linux.sh
+      - name: Verify bundle
+        run: cd dist && sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gmproxy-release-${{ github.run_id }}
+          path: |
+            dist/gmproxy-linux-amd64.tar.gz
+            dist/SHA256SUMS
+          if-no-files-found: error

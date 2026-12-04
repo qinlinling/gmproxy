@@ -1,0 +1,14 @@
+**
+!Dockerfile
+!go.mod
+!go.sum
+!cmd/
+!cmd/**/
+!cmd/**/*.go
+!internal/
+!internal/**/
+!internal/**/*.go
+!deploy/
+!deploy/linux-tongsuo-env.sh
+!deploy/wsl2-build.sh
+!deploy/build-linux-tongsuo.sh

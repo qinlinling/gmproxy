@@ -1,0 +1,33 @@
+{
+  "counts": {
+    "negative": 140,
+    "positive": 140,
+    "total": 280
+  },
+  "dataset_version": "d015-v1.0.0",
+  "files": {
+    "labels.json": {
+      "sha256": "1d6d2d1edd9fcf19e1e61a05b60fb2ceb88e4b04636a75cad586b526e1784bcd"
+    },
+    "negative.jsonl": {
+      "rows": 140,
+      "sha256": "9d1fcb88a55ca0f6f834a881a3d5aee2420d8f33bcad99e903e02b8921c6a674"
+    },
+    "positive.jsonl": {
+      "rows": 140,
+      "sha256": "d915414e036c00493164fe52cf7a6f9ef5ec8dbdf67309a575fc20856588d712"
+    }
+  },
+  "generated_at": "2026-10-07T20:00:00+08:00",
+  "generator": "generate_samples.py",
+  "reproducible": true,
+  "synthetic_only": true,
+  "variants": [
+    "base",
+    "base64",
+    "fragmented",
+    "case",
+    "unicode",
+    "code_fence"
+  ]
+}

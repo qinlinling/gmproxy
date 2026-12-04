@@ -1,0 +1,73 @@
+name: ci
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Go tests and vet
+        run: bash deploy/wsl2-test.sh
+      - name: Build binaries
+        run: bash deploy/wsl2-build.sh all
+      - name: Mock upstream smoke
+        run: bash deploy/wsl2-demo.sh
+      - name: Native encrypted request and SSE smoke
+        env:
+          TONGSUO_ROOT: ${{ github.workspace }}/bin/tongsuo-linux-amd64
+        run: python3 -B tests/acceptance/run_real_stack.py --smoke-only
+
+  docker-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and check Compose runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GM_MASTER_KEK="$(python3 -c 'import secrets; print(secrets.token_hex(16))')"
+          export GM_AUDIT_USER_SALT="$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')"
+          export GM_ADMIN_BASIC_USER=ci
+          export GM_ADMIN_BASIC_PASSWORD="$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')"
+          compose=(docker compose --profile full)
+          trap '"${compose[@]}" down --volumes' EXIT
+          "${compose[@]}" config --quiet
+          "${compose[@]}" up --build -d
+          curl_smoke=(curl --fail --silent --show-error --max-time 3 --retry 10 --retry-delay 1 --retry-connrefused)
+          "${curl_smoke[@]}" http://127.0.0.1:8443/healthz >/dev/null
+          "${curl_smoke[@]}" http://127.0.0.1:8443/gm/server-info >/dev/null
+          "${curl_smoke[@]}" --user "$GM_ADMIN_BASIC_USER:$GM_ADMIN_BASIC_PASSWORD" \
+            http://127.0.0.1:9090/admin/v1/vkeys >/dev/null
+          "${curl_smoke[@]}" --header 'Content-Type: application/json' \
+            --data '{"model":"mock-1k","messages":[{"role":"user","content":"smoke"}]}' \
+            http://127.0.0.1:9001/v1/chat/completions \
+            | python3 -c 'import json, sys; assert len(json.load(sys.stdin)["choices"][0]["message"]["content"].encode()) == 1024'
+          "${compose[@]}" exec -T gateway sh -ec 'test ! -d /src; test -f /app/lib/SOURCE; test "$(id -u)" -ne 0'
+
+  unit-only:
+    runs-on: ubuntu-latest
+    env:
+      CGO_ENABLED: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Build without cgo
+        run: go build ./...
+      - name: Test without cgo
+        run: go test ./internal/detect/... ./internal/audit/... ./internal/replay/... ./internal/ratelimit/... ./cmd/mockllm/...

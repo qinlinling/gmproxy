@@ -1,0 +1,65 @@
+.workbuddy/
+# Secrets and generated runtime state
+.env
+*.env.local
+*.key
+*.pem
+*.p12
+*.pfx
+secrets/
+runtime/
+*.db
+*.sqlite
+*.sqlite3
+
+# 竞赛提交包（含评审材料与签字页，不随代码仓库公开）
+submission/
+
+# Local evidence and raw benchmark artifacts may be retained selectively
+bench/report/*
+!bench/report/.gitkeep
+evidence/**/*.pcap
+evidence/**/*.pcapng
+
+# 压测原始采样体积巨大：单轮正式验收的 samples-steady-*.csv 单文件超 100MB（GitHub 硬上限），
+# 整轮可达 360MB。策略：排除稳态采样 CSV 与中间诊断轮次，保留结论与校验文件
+#（result.json / report.md / SHA256SUMS.txt / latency 与 ramp 采样）。
+# 需要纳入某轮完整证据时用 `git add -f` 显式指定。
+bench/e2e/results/**/samples-steady-*.csv
+bench/e2e/results/d015-real-perf-wsl2-diagnostic-*/
+bench/e2e/results/d015-real-perf-windows-diagnostic-*/
+bench/e2e/results/d015-native-frame-*/
+bench/e2e/runtime/
+bench/e2e/logs/
+bench/data/
+
+# Python
+.venv/
+.venv-spike/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Go
+bin/
+dist/
+coverage.out
+vendor/
+
+# Editors/OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Generated Go executables
+*.exe
+
+# Windows cannot index Linux release symlinks; manifests and real sonames remain tracked.
+release/tongsuo-native/linux-x64/lib/libcrypto.so
+release/tongsuo-native/linux-x64/lib/libssl.so
+
+# Temporary real-stack runtime logs
+tests/.tmp/

@@ -1,0 +1,65 @@
+name: gmproxy
+
+x-demo-state: &demo-state
+  GM_VKEY_STORE: /state/vkeys.sqlite
+  GM_VKEY_INVALIDATION_FILE: /state/vkey-invalidation.jsonl
+  GM_AUDIT_DIR: /state/audit
+  GM_AUDIT_USER_SALT:
+  GM_POLICY: /config/policy.yaml
+
+services:
+  mockllm:
+    build:
+      context: .
+      target: runtime
+    image: gmproxy-mockllm:local
+    ports:
+      - "127.0.0.1:9001:9001"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9001/healthz"]
+      interval: 2s
+      timeout: 1s
+      retries: 15
+    labels:
+      gmproxy.mock_only: "true"
+  gateway:
+    profiles: ["full"]
+    platform: linux/amd64
+    build:
+      context: .
+      target: gateway
+    image: gmproxy-gateway:local
+    network_mode: host
+    depends_on:
+      mockllm:
+        condition: service_healthy
+    environment:
+      <<: *demo-state
+      GM_MASTER_KEK:
+      GM_DATA_ADDR: 127.0.0.1:8443
+      GM_UPSTREAM_URL: http://127.0.0.1:9001
+      GM_CLIENT_KEYS_FILE:
+      GM_CLIENT_IDENTITIES_FILE:
+      GM_SERVER_PUBLIC_KEY_FILE: /state/server-public-key.b64
+    volumes:
+      - ./deploy/config/policy.yaml:/config/policy.yaml:ro
+      - ${GMPROXY_CLIENT_CONFIG_DIR:-./deploy/config}:/clients:ro
+      - gateway-state:/state
+  admin:
+    profiles: ["full"]
+    platform: linux/amd64
+    build:
+      context: .
+      target: admin
+    image: gmproxy-admin:local
+    network_mode: host
+    environment:
+      <<: *demo-state
+      GM_ADMIN_ADDR: 127.0.0.1:9090
+      GM_ADMIN_BASIC_USER:
+      GM_ADMIN_BASIC_PASSWORD:
+    volumes:
+      - ./deploy/config/policy.yaml:/config/policy.yaml:ro
+      - gateway-state:/state
+volumes:
+  gateway-state:

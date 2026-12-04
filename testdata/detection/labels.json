@@ -1,0 +1,35 @@
+{
+  "dataset_version": "d015-v1.0.0",
+  "labels": [
+    {
+      "name": "positive",
+      "meaning": "异常/应检样本",
+      "allowed_expected": [
+        "block",
+        "mask",
+        "review"
+      ]
+    },
+    {
+      "name": "negative",
+      "meaning": "正常业务样本",
+      "allowed_expected": [
+        "allow"
+      ]
+    }
+  ],
+  "actions": [
+    "allow",
+    "mask",
+    "review",
+    "block"
+  ],
+  "variants": [
+    "base",
+    "base64",
+    "fragmented",
+    "case",
+    "unicode",
+    "code_fence"
+  ]
+}

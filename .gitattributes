@@ -1,0 +1,62 @@
+# ─────────────────────────────────────────────────────────────
+# 说明：gitattributes 采用「后匹配优先」——同一次匹配中，
+# 最后一条匹配该路径的规则生效。
+#
+# 因此证据文件的 `-text` 规则必须置于文件末尾，才能覆盖前面
+# 通配的 *.csv / *.json 的 `text eol=lf` 规则，从而按字节原样存储。
+#
+# 注意：必须使用纯 `-text`。写成 `-text -eol` 会让属性变为
+# `eol:unset` 而非 `text:unset`，行尾转换仍会生效。
+# ─────────────────────────────────────────────────────────────
+
+# ── 二进制文件 ──
+*.exe       binary
+*.dll       binary
+*.a         binary
+*.so        binary
+*.so.*      binary
+*.dylib     binary
+*.o         binary
+*.obj       binary
+*.pdb       binary
+*.zip       binary
+*.gz        binary
+*.tar       binary
+*.7z        binary
+*.png       binary
+*.jpg       binary
+*.jpeg      binary
+*.gif       binary
+*.pdf       binary
+*.docx      binary
+*.xlsx      binary
+*.pptx      binary
+*.ico       binary
+
+# ── 文本文件：统一 LF ──
+* text=auto eol=lf
+
+*.go        text eol=lf
+*.py        text eol=lf
+*.sh        text eol=lf
+*.ps1       text eol=crlf
+*.yml       text eol=lf
+*.yaml      text eol=lf
+*.json      text eol=lf
+*.md        text eol=lf
+*.txt       text eol=lf
+*.csv       text eol=lf
+*.sql       text eol=lf
+*.html      text eol=lf
+
+SHA256SUMS      text eol=lf
+SHA256SUMS.txt  text eol=lf
+*.sha256        text eol=lf
+
+# ── 证据文件：按字节原样存储，不做任何行尾转换 ──
+# 压测证据的 SHA256SUMS.txt 是按产生时的原始字节计算的，
+# 行尾一旦被归一化，克隆后 `sha256sum -c` 将全部失败。
+bench/e2e/results/**      -text
+bench/e2e/formal-runs/**  -text
+docs/evidence/**          -text
+release/tongsuo-native/** -text

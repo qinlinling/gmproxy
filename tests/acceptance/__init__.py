@@ -1,0 +1,1 @@
+"""D-015 competition acceptance suite."""

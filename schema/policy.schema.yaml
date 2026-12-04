@@ -1,0 +1,166 @@
+# policy.schema.yaml — Policy YAML v1.0
+# Frozen by D-017 from 实施文档 §3.1.3. Product fields are limited to the
+# fields below; schema metadata is not a policy product field.
+$schema: "https://json-schema.org/draft/2020-12/schema"
+$id: "urn:gm-security-proxy:policy:v1.0"
+title: "Policy YAML v1.0"
+type: object
+additionalProperties: false
+required:
+  - version
+  - upstreams
+  - detection
+  - masking
+  - audit
+  - session
+  - ratelimit
+properties:
+  version:
+    type: integer
+    minimum: 1
+    description: "热更版本号，原子切换"
+  upstreams:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required: [name, endpoint, models, timeout_ms]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        endpoint:
+          type: string
+          format: uri
+        models:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            minLength: 1
+        timeout_ms:
+          type: integer
+          minimum: 1
+  detection:
+    type: object
+    additionalProperties: false
+    required: [l1_sync, l2_async]
+    properties:
+      l1_sync:
+        type: object
+        additionalProperties: false
+        required: [pii_patterns, prompt_injection, max_input_bytes, regex_timeout_ms]
+        properties:
+          pii_patterns:
+            type: array
+            items:
+              type: string
+              minLength: 1
+          prompt_injection:
+            type: boolean
+          max_input_bytes:
+            type: integer
+            minimum: 1
+          regex_timeout_ms:
+            type: integer
+            minimum: 1
+      l2_async:
+        type: object
+        additionalProperties: false
+        required: [entropy_check, entropy_threshold, auto_fuse_on_inject]
+        properties:
+          entropy_check:
+            type: boolean
+          entropy_threshold:
+            type: number
+            minimum: 0
+          auto_fuse_on_inject:
+            type: boolean
+  masking:
+    type: object
+    additionalProperties: false
+    required: [prompt_preview_len, store_vault]
+    properties:
+      prompt_preview_len:
+        type: integer
+        minimum: 0
+        maximum: 80
+      store_vault:
+        type: boolean
+        const: false
+  audit:
+    type: object
+    additionalProperties: false
+    required: [queue_size, batch_size, flush_interval_ms, overflow]
+    properties:
+      queue_size:
+        type: integer
+        minimum: 1
+      batch_size:
+        type: integer
+        minimum: 1
+      flush_interval_ms:
+        type: integer
+        minimum: 1
+      overflow:
+        type: string
+        const: local_fallback
+  session:
+    type: object
+    additionalProperties: false
+    required: [ttl_minutes, replay_window_sec, nonce_cache_max]
+    properties:
+      ttl_minutes:
+        type: integer
+        minimum: 1
+      replay_window_sec:
+        type: integer
+        minimum: 1
+        maximum: 300
+      nonce_cache_max:
+        type: integer
+        minimum: 1
+  ratelimit:
+    type: object
+    additionalProperties: false
+    required: [default_qps, burst]
+    properties:
+      default_qps:
+        type: integer
+        minimum: 1
+      burst:
+        type: integer
+        minimum: 1
+examples:
+  - version: 3
+    upstreams:
+      - name: mock-01
+        endpoint: http://127.0.0.1:9001
+        models: [fin-llm-70b, fin-llm-7b]
+        timeout_ms: 30000
+    detection:
+      l1_sync:
+        pii_patterns: [idcard, phone, bankcard, aksk]
+        prompt_injection: true
+        max_input_bytes: 65536
+        regex_timeout_ms: 5
+      l2_async:
+        entropy_check: true
+        entropy_threshold: 4.5
+        auto_fuse_on_inject: true
+    masking:
+      prompt_preview_len: 80
+      store_vault: false
+    audit:
+      queue_size: 8192
+      batch_size: 64
+      flush_interval_ms: 200
+      overflow: local_fallback
+    session:
+      ttl_minutes: 30
+      replay_window_sec: 300
+      nonce_cache_max: 1000000
+    ratelimit:
+      default_qps: 10
+      burst: 20

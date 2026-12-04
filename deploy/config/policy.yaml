@@ -1,0 +1,34 @@
+# Policy YAML v1.0. Schema: schema/policy.schema.yaml (D-017 frozen).
+# This file contains no credentials or secrets; it is safe to ship in the demo
+# configuration bundle. Runtime secrets are supplied only through files/env.
+version: 1
+upstreams:
+  - name: mock-01
+    endpoint: http://127.0.0.1:9001
+    models: [fin-llm-70b, fin-llm-7b]
+    timeout_ms: 30000
+detection:
+  l1_sync:
+    pii_patterns: [idcard, phone, bankcard, aksk]
+    prompt_injection: true
+    max_input_bytes: 65536
+    regex_timeout_ms: 5
+  l2_async:
+    entropy_check: true
+    entropy_threshold: 4.5
+    auto_fuse_on_inject: true
+masking:
+  prompt_preview_len: 80
+  store_vault: false
+audit:
+  queue_size: 8192
+  batch_size: 64
+  flush_interval_ms: 200
+  overflow: local_fallback
+session:
+  ttl_minutes: 30
+  replay_window_sec: 300
+  nonce_cache_max: 1000000
+ratelimit:
+  default_qps: 10
+  burst: 20
